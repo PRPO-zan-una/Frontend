@@ -1,0 +1,55 @@
+x-db: &db
+  DB_USERNAME: userapp
+  DB_PASSWORD: ${DB_PASSWORD:-geslo}
+
+x-after-db: &after-db
+  postgres:
+    condition: service_healthy
+
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: userapp
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-geslo}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./db/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "localhost", "-U", "userapp"]
+      interval: 3s
+      retries: 20
+
+  user:
+    build: { context: ../UserService, dockerfile: ../Frontend/quarkus.Dockerfile, args: { API: user-api } }
+    environment: { <<: *db, DB_URL: "jdbc:postgresql://postgres:5432/userdb" }
+    depends_on: *after-db
+
+  voznje:
+    build: { context: ../VoznjeService, dockerfile: ../Frontend/quarkus.Dockerfile, args: { API: voznje-api } }
+    environment: { <<: *db, DB_URL: "jdbc:postgresql://postgres:5432/voznjedb" }
+    depends_on: *after-db
+
+  servis:
+    build: { context: ../ServisService, dockerfile: ../Frontend/quarkus.Dockerfile, args: { API: servis-api } }
+    environment: { <<: *db, DB_URL: "jdbc:postgresql://postgres:5432/servisdb" }
+    depends_on: *after-db
+
+  obvestila:
+    build: { context: ../ObvestilaService, dockerfile: ../Frontend/quarkus.Dockerfile, args: { API: obvestila-api } }
+    environment:
+      UPORABNIK_API_URL: http://user:8083/api/v1
+      VOZNJE_API_URL: http://voznje:8081/api/v1
+      SERVIS_API_URL: http://servis:8082/api/v1
+      # e-posta se samo simulira in izpise v dnevnik
+      QUARKUS_MAILER_MOCK: "true"
+      QUARKUS_MAILER_FROM: noreply@prodriver.local
+    depends_on: [user, voznje, servis]
+
+  frontend:
+    build: .
+    ports: ["8080:80"]
+    depends_on: [user, voznje, servis, obvestila]
+
+volumes:
+  pgdata:

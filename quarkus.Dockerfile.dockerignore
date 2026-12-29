@@ -1,0 +1,5 @@
+# Ta datoteka velja namesto .dockerignore v repozitorijih storitev.
+**/target
+**/.git
+**/.idea
+**/.vscode

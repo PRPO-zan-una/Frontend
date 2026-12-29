@@ -1,0 +1,4 @@
+{"^/api/v1/.*/voznje":{"target":"http://localhost:8081"},
+"^/api/v1/.*/servis":{"target":"http://localhost:8082"},
+"^/api/v1/.*/(porocilo|obvestila)":{"target":"http://localhost:8084"},
+"^/api/":{"target":"http://localhost:8083"}}
