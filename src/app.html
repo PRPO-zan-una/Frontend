@@ -1,129 +1,197 @@
-<header>
-  <strong>ProDriver</strong>
-  @if (user()) { <span>{{ user().ime }} <button class="link" (click)="signOut()">Odjava</button></span> }
+<header class="topbar">
+  <a class="brand" href="#" aria-label="ProDriver domov">
+    <span class="brand-mark">P</span>
+    <span>PRO<span class="brand-light">DRIVER</span><small>VEHICLE MANAGEMENT</small></span>
+  </a>
+  <div class="topbar-right">
+    <span class="system-status"><i></i> SISTEM DELOUJE</span>
+    @if (user()) {
+      <div class="user-menu">
+        <span class="avatar">{{ (user().ime || 'U').charAt(0).toUpperCase() }}</span>
+        <span class="user-name">{{ user().ime }}</span>
+        <button class="logout" (click)="signOut()">Odjava <span>↗</span></button>
+      </div>
+    }
+  </div>
 </header>
-@if (message()) { <p class="message" role="alert">{{ message() }}</p> }
+
+@if (message()) { <p class="message" role="alert"><span>!</span>{{ message() }}</p> }
 
 @if (!user()) {
-  <main class="login">
-    <h1>{{ register() ? 'Nov račun' : 'Prijava' }}</h1>
-    <form #a="ngForm" (ngSubmit)="signIn()">
-      @if (register()) { <label>Ime<input name="ime" [(ngModel)]="auth.ime" required></label> }
-      <label>E-pošta<input name="email" type="email" [(ngModel)]="auth.email" required></label>
-      <label>Geslo (vsaj 8 znakov)<input name="geslo" type="password" [(ngModel)]="auth.geslo" required minlength="8"></label>
-      <button [disabled]="a.invalid || busy()">{{ register() ? 'Ustvari račun' : 'Prijavi se' }}</button>
-    </form>
-    <button class="link" (click)="register.set(!register())">{{ register() ? 'Račun že imam' : 'Ustvari nov račun' }}</button>
+  <main class="auth-screen">
+    <section class="auth-visual">
+      <div class="auth-copy">
+        <span class="eyebrow">INTELLIGENT VEHICLE MANAGEMENT</span>
+        <h1>Vsaka vožnja.<br><em>Pod popolnim nadzorom.</em></h1>
+        <p>Vse informacije o vašem vozilu, vožnjah in vzdrževanju na enem mestu.</p>
+      </div>
+      <span class="auth-caption">PRECISION IN EVERY DETAIL · PRODRIVER</span>
+    </section>
+    <section class="auth-panel">
+      <div class="auth-form-wrap">
+        <span class="eyebrow">DOBRODOŠLI V PRODRIVER</span>
+        <h2>{{ register() ? 'Ustvarite račun' : 'Prijava v račun' }}</h2>
+        <p class="muted">{{ register() ? 'Začnite upravljati svoj vozni park.' : 'Nadaljujte do svojega voznega parka.' }}</p>
+        <form #a="ngForm" (ngSubmit)="signIn()">
+          @if (register()) { <label>Ime in priimek<input name="ime" [(ngModel)]="auth.ime" placeholder="Vaše ime" required></label> }
+          <label>E-poštni naslov<input name="email" type="email" [(ngModel)]="auth.email" placeholder="ime@primer.si" required></label>
+          <label>Geslo<input name="geslo" type="password" [(ngModel)]="auth.geslo" placeholder="Vnesite geslo" required minlength="8"></label>
+          <button class="primary wide" [disabled]="a.invalid || busy()">{{ register() ? 'Ustvari račun' : 'Prijavi se' }} <span>→</span></button>
+        </form>
+        <p class="auth-switch">{{ register() ? 'Že imate račun?' : 'Še nimate računa?' }}
+          <button class="text-button" (click)="register.set(!register())">{{ register() ? 'Prijavite se' : 'Ustvarite račun' }}</button>
+        </p>
+      </div>
+      <span class="auth-footer">© 2026 PRODRIVER · VSE PRAVICE PRIDRŽANE</span>
+    </section>
   </main>
 } @else {
-  <div class="layout">
-    <aside>
-      <h2>Avtomobili</h2>
-      @for (c of cars(); track c.id) {
-        <button class="car" [class.on]="c.id === car()?.id" [disabled]="busy()" (click)="run(select.bind(this, c))">
-          {{ c.znamka }} {{ c.model }}<small>{{ c.registrska }}</small>
-        </button>
-      }
-      <button class="link" (click)="newCar()">Dodaj avto</button>
-      <details [open]="!car()">
-        <summary>{{ car() ? 'Uredi avto' : 'Nov avto' }}</summary>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="side-section">
+        <span class="side-label">MOJ VOZNI PARK</span>
+        <div class="side-heading"><h2>Vozila</h2><span class="count">{{ cars().length | number:'2.0' }}</span></div>
+        <div class="car-list">
+          @for (c of cars(); track c.id) {
+            <button class="car-item" [class.active]="c.id === car()?.id" [disabled]="busy()" (click)="run(select.bind(this, c))">
+              <span class="car-icon">⌁</span>
+              <span class="car-copy"><strong>{{ c.znamka }} {{ c.model }}</strong><small>{{ c.registrska || 'BREZ REGISTRACIJE' }}</small></span>
+              <span class="car-arrow">›</span>
+            </button>
+          } @empty {
+            <p class="empty-small">Še nimate dodanega vozila.</p>
+          }
+        </div>
+        <button class="add-car" (click)="newCar()"><span>＋</span> Dodaj vozilo</button>
+      </div>
+
+      <details class="vehicle-editor" [open]="!car()">
+        <summary><span>{{ car() ? 'Nastavitve vozila' : 'Dodaj prvo vozilo' }}</span><b>＋</b></summary>
         <form #c="ngForm" (ngSubmit)="saveCar()">
-          <label>Znamka<input name="znamka" [(ngModel)]="carForm.znamka" required></label>
-          <label>Model<input name="model" [(ngModel)]="carForm.model" required></label>
-          <label>Letnik<input name="letnik" type="number" [(ngModel)]="carForm.letnik"></label>
-          <label>Registrska<input name="registrska" [(ngModel)]="carForm.registrska"></label>
-          <label>Naprava<input name="naprava" [(ngModel)]="carForm.naprava"></label>
-          <button [disabled]="c.invalid || busy()">Shrani avto</button>
-          @if (car()) { <button type="button" class="link" (click)="deleteCar()">Izbriši avto</button> }
+          <label>Znamka<input name="znamka" [(ngModel)]="carForm.znamka" placeholder="Npr. Audi" required></label>
+          <label>Model<input name="model" [(ngModel)]="carForm.model" placeholder="Npr. A6" required></label>
+          <label>Letnik<input name="letnik" type="number" [(ngModel)]="carForm.letnik" placeholder="2024"></label>
+          <label>Registrska<input name="registrska" [(ngModel)]="carForm.registrska" placeholder="LJ AB-123"></label>
+          <label>ID naprave<input name="naprava" [(ngModel)]="carForm.naprava"></label>
+          <button class="primary wide" [disabled]="c.invalid || busy()">Shrani vozilo</button>
+          @if (car()) { <button type="button" class="danger-link" (click)="deleteCar()">Izbriši vozilo</button> }
         </form>
       </details>
+      <div class="sidebar-bottom"><span class="status-dot"></span> Povezava zalednega sistema aktivna</div>
     </aside>
 
-    @if (car()) {
-    <main>
-      <nav>
-        <button [class.on]="tab() === 'voznje'" (click)="show('voznje')">Vožnje</button>
-        <button [class.on]="tab() === 'servis'" (click)="show('servis')">Servis</button>
-        <button [class.on]="tab() === 'obvestila'" (click)="show('obvestila')">Obvestila</button>
-      </nav>
-
-      @if (tab() === 'voznje') {
-        <div class="row">
-          <label>Od<input type="date" [(ngModel)]="from"></label>
-          <label>Do<input type="date" [(ngModel)]="to"></label>
-          <button (click)="run(refresh.bind(this))">Prikaži</button>
-        </div>
-        @if (stats(); as s) {
-          <dl class="gauges">
-            <div><dt>Razdalja (km)</dt><dd>{{ s.skupna_razdalja / 1000 | number:'1.0-1' }}</dd></div>
-            <div><dt>Število voženj</dt><dd>{{ s.stevilo_voznj }}</dd></div>
-            <div><dt>Ure</dt><dd>{{ s.skupni_cas_voznje / 3600 | number:'1.0-1' }}</dd></div>
-            <div><dt>km/h</dt><dd>{{ s.povprecna_hitrost | number:'1.0-0' }}</dd></div>
-            <div><dt>l/100 km</dt><dd>{{ s.povprecna_poraba | number:'1.1-1' }}</dd></div>
-            <div><dt>Gorivo (l)</dt><dd>{{ s.skupna_poraba_goriva | number:'1.0-1' }}</dd></div>
-          </dl>
-          <table>
-            @for (v of s.voznje; track v.id) {
-              <tr><td>{{ v.zacetek_voznje | date:'d. M. y HH:mm' }}</td><td>{{ v.prevozena_razdalja / 1000 | number:'1.0-1' }} km</td><td>{{ v.povprecna_poraba }} l/100 km</td></tr>
-            } @empty { <tr><td>V tem obdobju ni voženj. Dodaj prvo spodaj.</td></tr> }
-          </table>
-        }
-        <h2>Nova vožnja</h2>
-        <form #d="ngForm" class="grid" (ngSubmit)="addDrive()">
-          <label>Začetek<input name="zacetek" type="datetime-local" [(ngModel)]="drive.zacetek" required></label>
-          <label>Konec<input name="konec" type="datetime-local" [(ngModel)]="drive.konec" required></label>
-          <label>Razdalja (km)<input name="km" type="number" step="0.1" min="0.1" [(ngModel)]="drive.km" required></label>
-          <label>Hitrost (km/h)<input name="hitrost" type="number" min="1" [(ngModel)]="drive.hitrost" required></label>
-          <label>Poraba (l/100 km)<input name="poraba" type="number" step="0.1" min="0" [(ngModel)]="drive.poraba" required></label>
-          <button [disabled]="d.invalid || busy()">Shrani vožnjo</button>
-        </form>
-      }
-
-      @if (tab() === 'servis') {
-        @if (status(); as s) {
-          <dl class="gauges" [class.due]="s.servisPoKilometrih || s.servisPoDatumu">
-            <div><dt>Km do servisa</dt><dd>{{ s.kmDoServisa ?? '–' }}</dd></div>
-            <div><dt>Naslednji pri (km)</dt><dd>{{ s.naslednjiServisKm ?? '–' }}</dd></div>
-            <div><dt>Najkasneje</dt><dd>{{ (s.naslednjiServisDatum | date:'d. M. y') ?? '–' }}</dd></div>
-          </dl>
-          @if (s.servisPoKilometrih || s.servisPoDatumu) { <p class="message">Čas je za servis.</p> }
-        }
-        <table>
-          @for (s of services(); track s.id) {
-            <tr><td>{{ s.opravljenDne | date:'d. M. y' }}</td><td>{{ s.servisNaKm }} km</td><td>{{ s.vrstaOlja }}</td><td>{{ s.servisOpravil }}</td>
-              <td><button class="link" (click)="deleteService(s.id)">Izbriši</button></td></tr>
-          } @empty { <tr><td>Ta avto še nima vpisanega servisa.</td></tr> }
-        </table>
-        <h2>Nov servis</h2>
-        <form #f="ngForm" (ngSubmit)="addService()">
-          <div class="grid">
-            <label>Datum<input name="opravljenDne" type="date" [(ngModel)]="service.opravljenDne" required></label>
-            <label>Kilometri<input name="servisNaKm" type="number" min="0" [(ngModel)]="service.servisNaKm" required></label>
-            <label>Vrsta olja<input name="vrstaOlja" [(ngModel)]="service.vrstaOlja" required></label>
-            <label>Naslednji servis (km)<input name="naslednjiServisKm" type="number" [(ngModel)]="service.naslednjiServisKm"></label>
-            <label>Naslednji servis (datum)<input name="naslednjiServisDatum" type="date" [(ngModel)]="service.naslednjiServisDatum"></label>
-            <label>Servis opravil<input name="servisOpravil" [(ngModel)]="service.servisOpravil"></label>
-            <label>Strošek (€)<input name="strosek" type="number" min="0" step="0.01" [(ngModel)]="service.strosek"></label>
-            <label>Opomba<input name="opomba" [(ngModel)]="service.opomba"></label>
+    <main class="main-content">
+      @if (car()) {
+        <section class="page-heading">
+          <div>
+            <span class="eyebrow">PREGLED VOZILA / {{ car().registrska || 'BREZ REGISTRACIJE' }}</span>
+            <h1>{{ car().znamka }} <span>{{ car().model }}</span></h1>
+            <p>Upravljajte podatke, spremljajte vožnje in skrbite za brezhibno vzdrževanje.</p>
           </div>
-          <fieldset><legend>Opravljena dela</legend>
-            @for (p of dela; track p[0]) {
-              <label class="check"><input type="checkbox" [name]="p[0]" [(ngModel)]="service[p[0]]">{{ p[1] }}</label>
-            }
-          </fieldset>
-          <button [disabled]="f.invalid || busy()">Shrani servis</button>
-        </form>
-      }
+          <div class="vehicle-year"><span>MODELNO LETO</span><strong>{{ car().letnik || '—' }}</strong></div>
+        </section>
 
-      @if (tab() === 'obvestila') {
-        <button [disabled]="busy()" (click)="sendReport()">Pošlji tedensko poročilo</button>
-        <table>
-          @for (n of notices(); track n.id) {
-            <tr><td>{{ n.poslanoOb | date:'d. M. y HH:mm' }}</td><td>{{ n.obdobjeOd }} do {{ n.obdobjeDo }}</td><td>{{ n.prejemnikEmail }}</td><td>{{ n.status }}</td></tr>
-          } @empty { <tr><td>Ni še poslanih poročil.</td></tr> }
-        </table>
+        <section class="vehicle-banner">
+          <div class="banner-shade"></div>
+          <div class="banner-content"><span>DRIVE WITH CONFIDENCE</span><strong>Vaša pot.<br>Vaš nadzor.</strong></div>
+          <div class="banner-index">PRODRIVER <b>/</b> 01</div>
+        </section>
+
+        <nav class="tabs">
+          <button [class.active]="tab() === 'voznje'" (click)="show('voznje')"><span>01</span> Vožnje</button>
+          <button [class.active]="tab() === 'servis'" (click)="show('servis')"><span>02</span> Servisna zgodovina</button>
+          <button [class.active]="tab() === 'obvestila'" (click)="show('obvestila')"><span>03</span> Obvestila</button>
+        </nav>
+
+        @if (tab() === 'voznje') {
+          <section class="section-block">
+            <div class="section-title"><div><span class="eyebrow">ANALITIKA IN ZGODOVINA</span><h2>Pregled voženj</h2></div>
+              <div class="date-filter"><label>OD<input type="date" [(ngModel)]="from"></label><label>DO<input type="date" [(ngModel)]="to"></label><button class="outline" (click)="run(refresh.bind(this))">Posodobi ↗</button></div>
+            </div>
+            @if (stats(); as s) {
+              <div class="stat-grid">
+                <article class="stat-card featured"><span>SKUPNA RAZDALJA</span><strong>{{ s.skupna_razdalja / 1000 | number:'1.0-1' }} <small>km</small></strong><i>↗</i></article>
+                <article class="stat-card"><span>ŠTEVILO VOŽENJ</span><strong>{{ s.stevilo_voznj }}</strong><small>zabeleženih voženj</small></article>
+                <article class="stat-card"><span>POVPREČNA HITROST</span><strong>{{ s.povprecna_hitrost | number:'1.0-0' }} <small>km/h</small></strong><small>v izbranem obdobju</small></article>
+                <article class="stat-card"><span>POVPREČNA PORABA</span><strong>{{ s.povprecna_poraba | number:'1.1-1' }} <small>l/100 km</small></strong><small>poraba goriva</small></article>
+              </div>
+              <div class="data-panel">
+                <div class="panel-heading"><div><span class="eyebrow">ZADNJA AKTIVNOST</span><h3>Zgodovina voženj</h3></div><span class="record-count">{{ s.voznje?.length || 0 }} ZAPISOV</span></div>
+                <div class="table-wrap"><table><thead><tr><th>DATUM IN ČAS</th><th>RAZDALJA</th><th>PORABA</th></tr></thead><tbody>
+                  @for (v of s.voznje; track v.id) { <tr><td>{{ v.zacetek_voznje | date:'d. M. y, HH:mm' }}</td><td>{{ v.prevozena_razdalja / 1000 | number:'1.0-1' }} km</td><td>{{ v.povprecna_poraba }} l/100 km</td></tr> }
+                  @empty { <tr><td colspan="3" class="empty-cell">V izbranem obdobju ni zabeleženih voženj.</td></tr> }
+                </tbody></table></div>
+              </div>
+            }
+            <div class="data-panel form-panel"><div class="panel-heading"><div><span class="eyebrow">NOV ZAPIS</span><h3>Dodaj vožnjo</h3></div><span class="form-symbol">＋</span></div>
+              <form #d="ngForm" class="form-grid" (ngSubmit)="addDrive()">
+                <label>Začetek vožnje<input name="zacetek" type="datetime-local" [(ngModel)]="drive.zacetek" required></label>
+                <label>Konec vožnje<input name="konec" type="datetime-local" [(ngModel)]="drive.konec" required></label>
+                <label>Razdalja (km)<input name="km" type="number" step="0.1" min="0.1" [(ngModel)]="drive.km" placeholder="0.0" required></label>
+                <label>Povprečna hitrost (km/h)<input name="hitrost" type="number" min="1" [(ngModel)]="drive.hitrost" placeholder="0" required></label>
+                <label>Poraba (l/100 km)<input name="poraba" type="number" step="0.1" min="0" [(ngModel)]="drive.poraba" placeholder="0.0" required></label>
+                <div class="form-action"><button class="primary" [disabled]="d.invalid || busy()">Shrani vožnjo <span>→</span></button></div>
+              </form>
+            </div>
+          </section>
+        }
+
+        @if (tab() === 'servis') {
+          <section class="section-block">
+            <div class="section-title"><div><span class="eyebrow">VZDRŽEVANJE VOZILA</span><h2>Servisna zgodovina</h2></div></div>
+            @if (status(); as s) {
+              <div class="stat-grid service-stats" [class.due]="s.servisPoKilometrih || s.servisPoDatumu">
+                <article class="stat-card"><span>PREOSTANE DO SERVISA</span><strong>{{ s.kmDoServisa ?? '—' }} <small>km</small></strong></article>
+                <article class="stat-card"><span>NASLEDNJI SERVIS PRI</span><strong>{{ s.naslednjiServisKm ?? '—' }} <small>km</small></strong></article>
+                <article class="stat-card"><span>NAČRTOVANI DATUM</span><strong class="date-value">{{ (s.naslednjiServisDatum | date:'d. M. y') ?? '—' }}</strong></article>
+              </div>
+              @if (s.servisPoKilometrih || s.servisPoDatumu) { <p class="service-alert">Pozor: vozilo potrebuje servis. Priporočamo, da čim prej načrtujete obisk servisa.</p> }
+            }
+            <div class="data-panel"><div class="panel-heading"><div><span class="eyebrow">ARHIV VZDRŽEVANJA</span><h3>Opravljeni servisi</h3></div><span class="record-count">{{ services().length }} ZAPISOV</span></div>
+              <div class="table-wrap"><table><thead><tr><th>DATUM</th><th>KILOMETRI</th><th>VRSTA OLJA</th><th>SERVIS OPRAVIL</th><th></th></tr></thead><tbody>
+                @for (s of services(); track s.id) { <tr><td>{{ s.opravljenDne | date:'d. M. y' }}</td><td>{{ s.servisNaKm }} km</td><td>{{ s.vrstaOlja }}</td><td>{{ s.servisOpravil }}</td><td><button class="danger-link" (click)="deleteService(s.id)">Izbriši</button></td></tr> }
+                @empty { <tr><td colspan="5" class="empty-cell">Za to vozilo še ni vpisanega servisa.</td></tr> }
+              </tbody></table></div>
+            </div>
+            <div class="data-panel form-panel"><div class="panel-heading"><div><span class="eyebrow">NOV ZAPIS</span><h3>Dodaj servis</h3></div><span class="form-symbol">＋</span></div>
+              <form #f="ngForm" (ngSubmit)="addService()"><div class="form-grid">
+                <label>Datum servisa<input name="opravljenDne" type="date" [(ngModel)]="service.opravljenDne" required></label>
+                <label>Stanje kilometrov<input name="servisNaKm" type="number" min="0" [(ngModel)]="service.servisNaKm" required></label>
+                <label>Vrsta olja<input name="vrstaOlja" [(ngModel)]="service.vrstaOlja" required></label>
+                <label>Naslednji servis (km)<input name="naslednjiServisKm" type="number" [(ngModel)]="service.naslednjiServisKm"></label>
+                <label>Naslednji servis (datum)<input name="naslednjiServisDatum" type="date" [(ngModel)]="service.naslednjiServisDatum"></label>
+                <label>Servis opravil<input name="servisOpravil" [(ngModel)]="service.servisOpravil"></label>
+                <label>Strošek (€)<input name="strosek" type="number" min="0" step="0.01" [(ngModel)]="service.strosek"></label>
+                <label>Opomba<input name="opomba" [(ngModel)]="service.opomba"></label>
+              </div>
+              <fieldset><legend>OPRAVLJENA DELA</legend><div class="checkbox-grid">
+                @for (p of dela; track p[0]) { <label class="check"><input type="checkbox" [name]="p[0]" [(ngModel)]="service[p[0]]">{{ p[1] }}</label> }
+              </div></fieldset>
+              <button class="primary" [disabled]="f.invalid || busy()">Shrani servis <span>→</span></button></form>
+            </div>
+          </section>
+        }
+
+        @if (tab() === 'obvestila') {
+          <section class="section-block">
+            <div class="section-title"><div><span class="eyebrow">POROČILA IN SISTEMSKA SPOROČILA</span><h2>Obvestila</h2><p>Pregled poslanih tedenskih poročil za izbrano vozilo.</p></div><button class="primary" [disabled]="busy()" (click)="sendReport()">Pošlji tedensko poročilo <span>→</span></button></div>
+            <div class="data-panel"><div class="panel-heading"><div><span class="eyebrow">ZGODOVINA KOMUNIKACIJE</span><h3>Poslana poročila</h3></div></div>
+              <div class="table-wrap"><table><thead><tr><th>POSLANO</th><th>OBDOBJE</th><th>PREJEMNIK</th><th>STATUS</th></tr></thead><tbody>
+                @for (n of notices(); track n.id) { <tr><td>{{ n.poslanoOb | date:'d. M. y HH:mm' }}</td><td>{{ n.obdobjeOd }} – {{ n.obdobjeDo }}</td><td>{{ n.prejemnikEmail }}</td><td><span class="status-pill">{{ n.status }}</span></td></tr> }
+                @empty { <tr><td colspan="4" class="empty-cell">Še ni poslanih poročil.</td></tr> }
+              </tbody></table></div>
+            </div>
+          </section>
+        }
+      } @else {
+        <section class="welcome-state">
+          <span class="eyebrow">DOBRODOŠLI V PRODRIVER</span><h1>Vaš vozni park.<br><em>En sam pregled.</em></h1>
+          <p>Dodajte svoje prvo vozilo in začnite spremljati vožnje, servisno zgodovino ter pomembna obvestila.</p>
+          <button class="primary" (click)="newCar()">Dodaj prvo vozilo <span>→</span></button>
+          <div class="welcome-number">01 <span>/</span> YOUR DRIVE, YOUR DATA</div>
+        </section>
       }
+      <footer class="page-footer"><span>PRODRIVER © 2026</span><span>DESIGNED FOR THE DRIVE <b>◆</b></span></footer>
     </main>
-    }
   </div>
 }
