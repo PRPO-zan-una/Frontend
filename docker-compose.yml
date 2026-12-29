@@ -21,22 +21,26 @@ services:
       retries: 20
 
   user:
-    build: { context: ../UserService, dockerfile: ../Frontend/quarkus.Dockerfile, args: { API: user-api } }
+    image: ${DOCKERHUB_USER:-local}/user-service:1.0
+    build: ../UserService
     environment: { <<: *db, DB_URL: "jdbc:postgresql://postgres:5432/userdb" }
     depends_on: *after-db
 
   voznje:
-    build: { context: ../VoznjeService, dockerfile: ../Frontend/quarkus.Dockerfile, args: { API: voznje-api } }
+    image: ${DOCKERHUB_USER:-local}/voznje-service:1.0
+    build: ../VoznjeService
     environment: { <<: *db, DB_URL: "jdbc:postgresql://postgres:5432/voznjedb" }
     depends_on: *after-db
 
   servis:
-    build: { context: ../ServisService, dockerfile: ../Frontend/quarkus.Dockerfile, args: { API: servis-api } }
+    image: ${DOCKERHUB_USER:-local}/servis-service:1.0
+    build: ../ServisService
     environment: { <<: *db, DB_URL: "jdbc:postgresql://postgres:5432/servisdb" }
     depends_on: *after-db
 
   obvestila:
-    build: { context: ../ObvestilaService, dockerfile: ../Frontend/quarkus.Dockerfile, args: { API: obvestila-api } }
+    image: ${DOCKERHUB_USER:-local}/obvestila-service:1.0
+    build: ../ObvestilaService
     environment:
       UPORABNIK_API_URL: http://user:8083/api/v1
       VOZNJE_API_URL: http://voznje:8081/api/v1
@@ -47,6 +51,7 @@ services:
     depends_on: [user, voznje, servis]
 
   frontend:
+    image: ${DOCKERHUB_USER:-local}/prodriver-frontend:1.0
     build: .
     ports: ["8080:80"]
     depends_on: [user, voznje, servis, obvestila]
